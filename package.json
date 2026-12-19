@@ -38,7 +38,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/otnc/unlimited-ai.git"
+    "url": "git+https://github.com/betterlib/unlimited-ai.git"
   },
   "keywords": [
     "ai",
@@ -56,9 +56,9 @@
   "author": "otoneko.",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/otnc/unlimited-ai/issues"
+    "url": "https://github.com/betterlib/unlimited-ai/issues"
   },
-  "homepage": "https://github.com/otnc/unlimited-ai#readme",
+  "homepage": "https://github.com/betterlib/unlimited-ai#readme",
   "dependencies": {
     "closewords": "^3.1.1",
     "ofetch": "^1.5.1"
