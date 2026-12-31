@@ -561,6 +561,8 @@ for await (const chunk of stream('gpt-4o', [{ role: 'user', content: 'こんに�
 **Yields** `string`\
 返答のテキストチャンク。
 
+ストリームの途中で API がエラーを返した場合は例外を投げます。
+
 ***
 
 ### `models(options?)`
@@ -602,7 +604,7 @@ const [model] = await searchModels('gpt-4');
 const reply = await generate(model, [{ role: 'user', content: 'こんにちは！' }]);
 ```
 
-キーワードで利用可能なモデル ID をファジー検索し、近い順に返します。
+キーワードで利用可能なモデル ID をファジー検索し、最も近いものを返します。
 
 **`word`** `string`\
 検索キーワード。
@@ -611,7 +613,7 @@ const reply = await generate(model, [{ role: 'user', content: 'こんにちは�
 モデル一覧の取得に使う[リクエストオプション](#リクエストオプション)。
 
 **戻り値** `Promise<string[]>`\
-類似度の高い順に並んだモデル ID。
+最も近いモデル ID。同点のものが複数あれば、そのすべてを返します。利用可能なモデルがなければ空配列です。
 
 ***
 

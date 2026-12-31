@@ -979,6 +979,8 @@ Conversation messages to send.
 
 **Yields** `string`  
 Successive text chunks of the reply.
+
+Throws if the API reports an error partway through the stream.
 :::
 :::kiritan{locale=ja}
 ```ts
@@ -1005,6 +1007,8 @@ for await (const chunk of stream('gpt-4o', [{ role: 'user', content: 'こんに�
 
 **Yields** `string`  
 返答のテキストチャンク。
+
+ストリームの途中で API がエラーを返した場合は例外を投げます。
 :::
 
 ---
@@ -1066,7 +1070,7 @@ Search keyword.
 [Request options](#request-options) for fetching the model list.
 
 **Returns** `Promise<string[]>`  
-Matching model IDs, ordered by similarity.
+The closest model ID, or every tied ID if several are equally close. Empty if no models are available.
 :::
 :::kiritan{locale=ja}
 ```ts
@@ -1079,7 +1083,7 @@ const [model] = await searchModels('gpt-4');
 const reply = await generate(model, [{ role: 'user', content: 'こんにちは！' }]);
 ```
 
-キーワードで利用可能なモデル ID をファジー検索し、近い順に返します。
+キーワードで利用可能なモデル ID をファジー検索し、最も近いものを返します。
 
 **`word`** `string`  
 検索キーワード。
@@ -1088,7 +1092,7 @@ const reply = await generate(model, [{ role: 'user', content: 'こんにちは�
 モデル一覧の取得に使う[リクエストオプション](#リクエストオプション)。
 
 **戻り値** `Promise<string[]>`  
-類似度の高い順に並んだモデル ID。
+最も近いモデル ID。同点のものが複数あれば、そのすべてを返します。利用可能なモデルがなければ空配列です。
 :::
 
 ---

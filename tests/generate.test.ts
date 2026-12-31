@@ -38,6 +38,25 @@ function createSSEStream(contents: string[]): ReadableStream<Uint8Array> {
   });
 }
 
+function createRawStream(text: string, onCancel?: () => void): ReadableStream<Uint8Array> {
+  return new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(text));
+      if (!onCancel) controller.close();
+    },
+    cancel: onCancel,
+  });
+}
+
+async function collectStream(body: ReadableStream<Uint8Array>): Promise<string[]> {
+  vi.mocked(http).mockResolvedValueOnce(body);
+  const chunks: string[] = [];
+  for await (const chunk of stream('gpt-4', [{ role: 'user', content: 'hi' }])) {
+    chunks.push(chunk);
+  }
+  return chunks;
+}
+
 describe('generate', () => {
   it('returns content string by default', async () => {
     const result = await generate('gpt-4', [{ role: 'user', content: 'hi' }]);
@@ -123,5 +142,43 @@ describe('stream', () => {
   it('throws TypeError for empty model', async () => {
     const gen = stream('', [{ role: 'user', content: 'hi' }]);
     await expect(gen.next()).rejects.toThrow(TypeError);
+  });
+
+  it('yields the last chunk when the body ends without a newline', async () => {
+    const body = createRawStream('data: {"choices":[{"delta":{"content":"Hi"}}]}');
+    expect(await collectStream(body)).toEqual(['Hi']);
+  });
+
+  it('accepts data fields without a space after the colon', async () => {
+    const body = createRawStream(
+      'data:{"choices":[{"delta":{"content":"Hi"}}]}\n\ndata:[DONE]\n\n',
+    );
+    expect(await collectStream(body)).toEqual(['Hi']);
+  });
+
+  it('keeps chunks containing a Unicode line separator', async () => {
+    const body = createRawStream('data: {"choices":[{"delta":{"content":"a\u2028b"}}]}\n\n');
+    expect(await collectStream(body)).toEqual(['a\u2028b']);
+  });
+
+  it('skips malformed chunks and chunks without content', async () => {
+    const body = createRawStream(
+      'data: {broken\n\ndata: null\n\ndata: {"choices":[]}\n\ndata: {"choices":[{"delta":{"content":"Hi"}}]}\n\n',
+    );
+    expect(await collectStream(body)).toEqual(['Hi']);
+  });
+
+  it('throws when the API sends an error in the stream', async () => {
+    const body = createRawStream('data: {"error":{"message":"rate limited"}}\n\n');
+    await expect(collectStream(body)).rejects.toThrow('rate limited');
+  });
+
+  it('cancels the response body when the caller stops early', async () => {
+    const onCancel = vi.fn();
+    vi.mocked(http).mockResolvedValueOnce(
+      createRawStream('data: {"choices":[{"delta":{"content":"Hi"}}]}\n\n', onCancel),
+    );
+    for await (const _ of stream('gpt-4', [{ role: 'user', content: 'hi' }])) break;
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });

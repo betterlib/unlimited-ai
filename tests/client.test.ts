@@ -114,6 +114,21 @@ describe('AI — core', () => {
   });
 });
 
+describe('AI — setSystem position', () => {
+  it('replaces the system message in place', () => {
+    const ai = new AI({
+      messages: [
+        { role: 'user', content: 'a' },
+        { role: 'system', content: 'First' },
+      ],
+    }).setSystem('Second');
+    expect(ai.getFormat().messages).toEqual([
+      { role: 'user', content: 'a' },
+      { role: 'system', content: 'Second' },
+    ]);
+  });
+});
+
 describe('AI — ask (stateless)', () => {
   it('returns reply without modifying this.messages', async () => {
     const ai = new AI().setModel('gpt-4');
@@ -293,6 +308,18 @@ describe('AI — conversation management', () => {
     ai.importConversations({ 'conv-2': [{ role: 'user', content: 'hi' }] }, true);
     expect(ai.listConversations()).not.toContain('conv-1');
     expect(ai.listConversations()).toContain('conv-2');
+  });
+
+  it('importConversations changes nothing when any conversation is invalid', () => {
+    const ai = new AI().importConversations({ kept: [{ role: 'user', content: 'hi' }] });
+    const invalid = { added: [], broken: [{ role: 'bad', content: 'x' }] } as never;
+    expect(() => ai.importConversations(invalid, true)).toThrow(TypeError);
+    expect(ai.listConversations()).toEqual(['kept']);
+  });
+
+  it('exportConversations keeps a conversation named __proto__', () => {
+    const ai = new AI().useConversation('__proto__');
+    expect(Object.keys(ai.exportConversations())).toEqual(['__proto__']);
   });
 
   it('round-trips through JSON', async () => {
