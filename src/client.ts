@@ -82,10 +82,11 @@ export class AI {
   setSystem(content: string): this {
     if (typeof content !== 'string') throw new TypeError('content must be a string.');
     const idx = this.messages.findIndex((m) => m.role === 'system');
-    if (idx !== -1) {
-      this.messages.splice(idx, 1);
+    if (idx === -1) {
+      this.messages.unshift({ role: 'system', content });
+    } else {
+      this.messages[idx] = { role: 'system', content };
     }
-    this.messages.unshift({ role: 'system', content });
     return this;
   }
 
@@ -128,17 +129,17 @@ export class AI {
     if (id !== undefined) {
       return [...(this.conversationMap.get(id) ?? [])];
     }
-    const result: ConversationStore = {};
-    for (const [key, messages] of this.conversationMap) {
-      result[key] = [...messages];
-    }
-    return result;
+    return Object.fromEntries(
+      [...this.conversationMap].map(([key, messages]) => [key, [...messages]]),
+    );
   }
 
   importConversations(data: ConversationStore, replace = false): this {
+    const conversations = Object.entries(data);
+    // Validated up front, so invalid data leaves the existing conversations untouched.
+    for (const [, messages] of conversations) validateMessages(messages);
     if (replace) this.conversationMap.clear();
-    for (const [id, messages] of Object.entries(data)) {
-      validateMessages(messages);
+    for (const [id, messages] of conversations) {
       this.conversationMap.set(id, [...messages]);
     }
     return this;

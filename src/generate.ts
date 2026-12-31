@@ -37,6 +37,31 @@ export async function generate(
   return raw ? data : (data.choices[0]?.message.content ?? '');
 }
 
+type StreamData = Partial<StreamChunk> & { error?: unknown };
+
+function parseStreamData(data: string): StreamData | null {
+  try {
+    return JSON.parse(data) as StreamData | null;
+  } catch {
+    // One malformed chunk should not discard the rest of the reply.
+    return null;
+  }
+}
+
+async function* readLines(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+  const decoder = new TextDecoder();
+  let buffer = '';
+  // Leaving this loop early cancels the body, which closes the connection.
+  for await (const bytes of body) {
+    buffer += decoder.decode(bytes, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+    yield* lines;
+  }
+  buffer += decoder.decode();
+  if (buffer) yield buffer;
+}
+
 export async function* stream(
   model: string,
   messages: Message[],
@@ -56,36 +81,17 @@ export async function* stream(
   });
   if (!body) throw new Error('Response body is null.');
 
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
+  for await (const line of readLines(body)) {
+    const data = /^data: ?(.*)$/s.exec(line.trimEnd())?.[1];
+    if (data === undefined) continue;
+    if (data === '[DONE]') return;
 
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop() ?? '';
-
-      for (const line of lines) {
-        const trimmed = line.trimEnd();
-        if (!trimmed.startsWith('data: ')) continue;
-        const data = trimmed.slice(6);
-        if (data === '[DONE]') return;
-
-        try {
-          const chunk = JSON.parse(data) as StreamChunk;
-          const content = chunk.choices[0]?.delta.content;
-          if (content) yield content;
-        } catch {
-          // skip malformed chunks
-        }
-      }
+    const chunk = parseStreamData(data);
+    if (chunk?.error) {
+      throw new Error(`The API returned an error: ${JSON.stringify(chunk.error)}`);
     }
-  } finally {
-    reader.releaseLock();
+    const content = chunk?.choices?.[0]?.delta?.content;
+    if (content) yield content;
   }
 }
 
