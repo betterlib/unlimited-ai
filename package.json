@@ -60,20 +60,20 @@
   },
   "homepage": "https://github.com/betterlib/unlimited-ai#readme",
   "dependencies": {
-    "closewords": "^3.1.1",
+    "closewords": "^4.0.0",
     "ofetch": "^1.5.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.8",
     "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "kiritan": "^0.6.2",
+    "eslint-config-prettier": "^10.3.0",
+    "kiritan": "^0.7.1",
     "prettier": "^3.10.3",
-    "tsdown": "^0.22.14",
+    "tsdown": "^0.23.13",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
-    "vitest": "^4.1.12"
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.18.0"
